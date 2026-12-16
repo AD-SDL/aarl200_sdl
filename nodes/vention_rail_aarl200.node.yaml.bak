@@ -1,0 +1,31 @@
+node_name: vention_rail_RAPID200
+node_id: 01JSMVRK0VJ2N00W87V27BD50C
+node_url: null
+node_description: The vention rail for RAPID200
+node_type: device
+module_name: vention_rail_module
+module_version: 0.0.1
+capabilities:
+  get_info: true
+  get_state: true
+  get_status: true
+  send_action: true
+  get_action_result: true
+  get_action_history: true
+  action_files: true
+  send_admin_commands: true
+  set_config: true
+  get_resources: false
+  get_log: true
+  admin_commands:
+  - lock
+  - reset
+  - safety_stop
+  - shutdown
+  - unlock
+commands: {}
+is_template: false
+config_defaults:
+  host: controlroom1.cse.anl.gov
+  port: 3022
+  rail_ip: 192.168.7.2

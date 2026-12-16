@@ -28,7 +28,7 @@ x-madsci-service: &madsci-service
 services:
   mongodb:
     container_name: mongodb
-    image: mongo:8.0
+    image: mongo
     restart: unless-stopped
     ports:
       - 27017:27017
@@ -42,7 +42,7 @@ services:
       - 6379:6379
     volumes:
       - ${REPO_PATH:-.}/.madsci/redis:/data
-    command: redis-server --appendonly yes --save 900 1 --save 300 10 --save 60 10000
+    command: redis-server --appendonly yes --save 900 1 --save 300 10 --save 60 10000 --requirepass rapid200redis
   postgres:
     container_name: postgres
     image: postgres:17
@@ -153,10 +153,10 @@ services:
     network_mode: host
     environment:
       - NODE_DEFINITION=nodes/ur_RAPID200.node.yaml
-      - NODE_URL=http://controlroom1.cse.anl.gov:3011
+      - NODE_URL=http://10.9.44.7:3011
       - USER_ID=${USER_ID:-1000}
       - GROUP_ID=${GROUP_ID:-1000}
-    command: python -m ur_rest_node --ur_ip=146.139.45.23 --use_resources=false
+    command: python -m ur_rest_node --ur_ip=10.9.44.25 --use_resources=false
     volumes:
       - ${REPO_PATH:-.}/nodes:/home/madsci/nodes
     depends_on:
@@ -167,7 +167,7 @@ services:
     network_mode: host
     environment:
       - NODE_DEFINITION=nodes/vention_rail_RAPID200.node.yaml
-      - NODE_URL=http://controlroom1.cse.anl.gov:3022
+      - NODE_URL=http://10.9.44.7:3022
       - USER_ID=${USER_ID:-1000}
       - GROUP_ID=${GROUP_ID:-1000}
     volumes:
