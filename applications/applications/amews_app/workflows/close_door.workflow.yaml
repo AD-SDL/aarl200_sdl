@@ -1,4 +1,4 @@
-name: Open_Door
+name: Close_Door
 
 metadata:
   author: Tobias Ginsburg, Kyle Hippe, Ryan D. Lewis
@@ -14,10 +14,7 @@ steps:
       velocity: 0.35
     locations:
       joints: arm_safe_up
-  - name: Home Rail
-    node: vention_rail_RAPID200
-    action: home
-  - name: Back out Rail
+  - name: Position Rail
     node: vention_rail_RAPID200
     action: move
     args:
@@ -25,50 +22,40 @@ steps:
       acceleration: 10
     locations:
       position: big_kahuna_rail
-  - name: Set Params
-    node: ur_RAPID200
-    action: set_movement_params
-    args:
-      gripper_force: 50
+  # - name: Set Params
+  #   node: ur_RAPID200
+  #   action: set_movement_params
+  #   args:
+  #     gripper_force: 50
   - name: Close Gripper
     node: ur_RAPID200
     action: toggle_gripper
     args:
       close: true
-  - name: Move to approach position for door opening
+  - name: Move to door closing position
     node: ur_RAPID200
     action: movej
     args:
       acceleration: 0.35
       velocity: 0.35
     locations: 
-      joints: big_kahuna_door_closed_outside_approach
-  - name: Move to door opening position
+      joints: big_kahuna_door_open_outside_approach
+  - name: Move to door closing position
     node: ur_RAPID200
     action: movej
     args:
       acceleration: 0.35
       velocity: 0.35
     locations: 
-      joints: big_kahuna_door_closed_outside
-  - name: toggle_gripper
-    node: ur_RAPID200
-    action: toggle_gripper
-    args:
-      open: true
-  - name: toggle_gripper
-    node: ur_RAPID200
-    action: toggle_gripper
-    args:
-      close: true
-  - name: Open Door
+      joints: big_kahuna_door_open_outside
+  - name: Close Door
     node: ur_RAPID200
     action: movel
     args: 
       velocity: 0.05
       acceleration: 0.05
     locations:
-       target: big_kahuna_door_open_inside
+       target: big_kahuna_door_closed_inside
   - name: Home UR
     node: ur_RAPID200
     action: movej
@@ -82,8 +69,8 @@ steps:
     action: toggle_gripper
     args:
       open: true
-  - name: Set Params
-    node: ur_RAPID200
-    action: set_movement_params
-    args:
-      gripper_force: 200
+  # - name: Set Params
+  #   node: ur_RAPID200
+  #   action: set_movement_params
+  #   args:
+  #     gripper_force: 200

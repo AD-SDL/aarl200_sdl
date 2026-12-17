@@ -3,13 +3,14 @@ manager_type: workcell_manager
 manager_id: 01JSMS2CZPSS6J3Z71YBAY5SV5
 description: null
 nodes:
-  RS232pump_RAPID200: http://146.139.45.9:2002/
-  icp_RAPID200: http://146.139.45.9:2000/
-  labajack_RAPID200: http://146.139.45.9:2001/
-  ur_RAPID200: http://controlroom1.cse.anl.gov:3011/
-  vention_rail_RAPID200: http://controlroom1.cse.anl.gov:3022/
+  ur_RAPID200: http://10.9.44.7:3011/
+  vention_rail_RAPID200: http://10.9.44.7:3022/
+  RS232pump_RAPID200: http://10.9.44.10:2002/
+  bk_RAPID200: http://10.9.44.6:2000/
+  icp_RAPID200: http://10.9.44.10:2000/
+  labajack_RAPID200: http://10.9.44.10:2001/
 config:
-  host: controlroom1.cse.anl.gov
+  host: 10.9.44.7
   port: 8005
   workcells_directory: /home/madsci/.madsci/workcells
   redis_host: localhost
@@ -17,7 +18,7 @@ config:
   redis_password: null
   event_client_config:
     name: null
-    event_server_url: http://controlroom1.cse.anl.gov:8001
+    event_server_url: http://10.9.44.7:8001
     log_level: 20
     source: {}
     log_dir: ~/.madsci/logs
@@ -27,8 +28,8 @@ config:
   clear_workflows: false
   cold_start_delay: 0
   scheduler: madsci.workcell_manager.schedulers.default_scheduler
-  data_server_url: http://controlroom1.cse.anl.gov:8003/
-  resource_server_url: http://controlroom1.cse.anl.gov:8004/
+  data_server_url: http://10.9.44.7:8003/
+  resource_server_url: http://10.9.44.7:8004/
   mongo_url: null
   get_action_result_retries: 3
 workcell_directory: /home/madsci/.madsci/workcells/RAPID200 Workcell

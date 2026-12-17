@@ -1,5 +1,5 @@
 # Migrated from pal_barcode_reader.node.yaml
-# Migration date: 2026-12-16T16:06:28.856534+00:00
+# Migration date: 2026-12-16T16:28:42.647124+00:00
 node_name: pal_barcode_reader
 node_description: A camera-based barcode reader installed on the PAL robot
 node_module_name: camera_module

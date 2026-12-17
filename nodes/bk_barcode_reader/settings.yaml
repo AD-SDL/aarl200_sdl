@@ -1,5 +1,5 @@
 # Migrated from bk_barcode_reader.node.yaml
-# Migration date: 2026-12-16T16:06:28.860808+00:00
+# Migration date: 2026-12-16T16:28:42.652264+00:00
 node_name: bk_barcode_reader
 node_description: A camera-based barcode reader installed on the BK deck
 node_module_name: camera_module

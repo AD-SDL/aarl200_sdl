@@ -17,14 +17,14 @@ steps:
     node : icp_RAPID200
     action : plasma_on
     args :
-      stabilization_delay: 300
+      stabilization_delay: 100
 
   - name : Run Analysis
     node : icp_RAPID200
     action : run_analysis
     key: icp_analysis
     args : 
-      method_name : "Mina_hts_v03"
+      method_name : "Mina_hts_v03"#"Mina_demo_fast"
       export_template_name : "MeansTemplate.xptx"
       wavelength_realign : 0
       precalibrate : false

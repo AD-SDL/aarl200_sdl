@@ -1,3 +1,19 @@
+# ╔════════════════════════════════════════════════════════════════════════╗
+# ║  DEPRECATED - This file format is deprecated                           ║
+# ║                                                                         ║
+# ║  This file has been migrated to the new configuration system.          ║
+# ║  Settings are now in settings.yaml files (or .env overrides).          ║
+# ║  Component ID is now in the local .madsci/registry.json.               ║
+# ║                                                                         ║
+# ║  Migration date: 2026-12-16 16:28:42                              ║
+# ║                                                                         ║
+# ║  To complete migration, run:                                            ║
+# ║    madsci migrate finalize                                              ║
+# ╚════════════════════════════════════════════════════════════════════════╝
+
+_deprecated: true
+_migrated_at: "2026-12-16T16:28:42.649434+00:00"
+
 node_name: big_kahuna_RAPID200
 node_id: 01JT6MTZ0QKKPBMWRE1TPKQX3Z
 node_url: null

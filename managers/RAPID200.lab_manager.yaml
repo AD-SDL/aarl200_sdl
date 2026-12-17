@@ -2,12 +2,12 @@ name: RAPID200 lab manager
 description: The lab manager for RAPID200
 manager_id: 01K8ZFQ0QPFNEX9NEHWP8ERJP6
 manager_type: lab_manager
-url: http://controlroom1.cse.anl.gov:8000
-host: controlroom1.cse.anl.gov
+url: http://10.9.44.7:8000
+host: 10.9.44.7
 port: 8000
 static_files_path: /home/madsci/MADSci/src/madsci_squid/ui/dist
 managers:
-  workcell_manager: http://controlroom1.cse.anl.gov:8005
-  resource_manager: http://controlroom1.cse.anl.gov:8004
-  data_manager: http://controlroom1.cse.anl.gov:8003
-  experiment_manager: http://controlroom1.cse.anl.gov:8002
+  workcell_manager: http://10.9.44.7:8005
+  resource_manager: http://10.9.44.7:8004
+  data_manager: http://10.9.44.7:8003
+  experiment_manager: http://10.9.44.7:8002

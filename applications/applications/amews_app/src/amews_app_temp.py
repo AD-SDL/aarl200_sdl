@@ -5,7 +5,8 @@ import shutil
 import time
 from madsci.common.types.workflow_types import WorkflowDefinition
 from madsci.common.types.step_types import StepDefinition
-from madsci.client.experiment_application import ExperimentApplication, ExperimentDesign
+from madsci.experiment_application import ExperimentApplication
+from madsci.common.types.experiment_types import ExperimentDesign
 from madsci.client.node.rest_node_client import RestNodeClient
 from madsci.common.types.datapoint_types import DataPoint
 from pathlib import Path
@@ -19,18 +20,33 @@ from data_processing.current_data_processing import run_analysis
 from data_processing.icp_processing import convert_report
 from data_processing.unpack_container import unpack_self_container
 from utils.create_sample_file_fixed_protocol import write_sampleinfo
+import os
 import pandas as pd
 class AMEWSApp(ExperimentApplication):
     """A demonstration and benchmarking experimental application: mixing colors autonomously."""
-    url = "http://controlroom1.cse.anl.gov:8002/"
+    bypass = "192.168.8.10,10.9.44.7,localhost,127.0.0.1"
+    os.environ.pop("http_proxy", None)
+    os.environ.pop("https_proxy", None)
+    os.environ["no_proxy"] = bypass
+    os.environ.pop("HTTP_PROXY", None)
+    os.environ.pop("HTTPS_PROXY", None)
+    os.environ["NO_PROXY"] = bypass
+    url = "http://10.9.44.7:8000/"
+    data_server_url="http://10.9.44.7:8003/"
     workflow_directory = Path("../workflows").resolve()
     experiment_design = ExperimentDesign(experiment_name="AMEWS Cell Tests")
-    network_output_path = Path("/run/user/1000/gvfs/smb-share:server=sheldon.cse.anl.gov,share=RAPID200/RESULTS/").resolve()
-    network_input_path = Path("/run/user/1000/gvfs/smb-share:server=sheldon.cse.anl.gov,share=RAPID200/INPUTS").resolve()
+    network_output_path = Path("/run/user/1000/gvfs/smb-share:server=rapid200-nas0.local,share=rapid200-windows-share/BK RESULTS/").resolve()
+    network_input_path = Path("/run/user/1000/gvfs/smb-share:server=rapid200-nas0.local,share=rapid200-windows-share/INPUTS").resolve()
     output_path = Path("/home/aarl/Documents/AMEWS_output").resolve()
     def get_latest_datapoint_value_by_label(self, label: str):
         """Get the latest datapoint by label."""
-        datapoints = self.data_client.query_datapoints(lambda dp: dp.label == label)
+        success = False
+        while not success:
+            try:
+                datapoints = self.data_client.query_datapoints(lambda dp: dp.label == label)
+                success = True
+            except Exception as e:
+                time.sleep(5)
         if not datapoints:
             return None
         datapoint =  sorted(datapoints.values(), key=lambda x: x.data_timestamp, reverse=True)[0]
@@ -41,14 +57,32 @@ class AMEWSApp(ExperimentApplication):
         for dp in datapoints.values():
             if dp.data_type == "file" and key_string+"_" + protocol_id in dp.path:
                 output_path = self.output_path / (key_string + "_" + protocol_id + suffix)
-                self.data_client.save_datapoint_value(dp.datapoint_id, output_path)
+                success = False
+                while not success:
+                    try:
+                        self.data_client.save_datapoint_value(dp.datapoint_id, output_path)
+                        success = True
+                    except Exception as e:
+                        time.sleep(5)
                 try:
                     self.data_client.save_datapoint_value(dp.datapoint_id, self.network_output_path / (key_string + "_" + protocol_id + suffix))
                 except Exception as e:
                     print(f"Unable to write to network drive: {e}")
         return str(output_path)
+    def safe_workflow_run(self, workflow_path, workflow_json_args=None, workflow_files=None, await_completion=True):
+        success = False
+        while not success:
+            try:
+                workflow = self.workcell_client.start_workflow(workflow_path, json_inputs=workflow_json_args, file_inputs=workflow_files, await_completion=await_completion) 
+                success = True
+            except Exception as e:
+                print(e)
+                time.sleep(5)
+        return workflow
+            
+
 if __name__ == "__main__":
-    experiment_app = AMEWSApp()
+    experiment_app = AMEWSApp(lab_server_url="http://10.9.44.7:8000/")
     current_time = datetime.datetime.now()
     experiment_app.workcell_client.retry = True
     with experiment_app.manage_experiment(
@@ -56,18 +90,17 @@ if __name__ == "__main__":
         run_description=f"Run for AMEWS experiment, started at ~{current_time}",
     ):
         experiment_app.output_path = experiment_app.output_path
-        labjack_client = RestNodeClient("http://146.139.45.9:2001")
-
-        
+        labjack_client = RestNodeClient("http://10.9.44.10:2001")
         containers = []
         sampled_racks = []
         measured_racks = []
         bk_workflow = None
         icp_workflow = None
-        input_locations = ["supply_slot_1", "supply_slot_2", "supply_slot_3", "supply_slot_4", "supply_slot_5"]
-        setup_parameters = {}
-        experiment_label = "Z:/RESULTS\\BK_AMEWS_24cell_20251021_193017" 
-        experiment_folder = experiment_label.replace("Z:/RESULTS\\", "")
+        input_locations = ["supply_slot_1_linear", "supply_slot_2_linear", "supply_slot_3_linear", "supply_slot_4", "supply_slot_5"]
+        setup_json = {}
+        setup_files = {}
+        experiment_label = "Y:/BK RESULTS\\BK_AMEWS_24cell_20261211_003111" 
+        experiment_folder = experiment_label.replace("Y:/BK RESULTS\\", "")
         experiment_app.network_output_path = experiment_app.network_output_path / experiment_folder
         experiment_app.output_path = experiment_app.output_path / experiment_folder
         try:
@@ -77,9 +110,8 @@ if __name__ == "__main__":
             print(f"Unable to create network output path: {e}")
         experiment_app.output_path.mkdir(parents=True, exist_ok=True)
         datapoints = experiment_app.data_client.query_datapoints({"label": experiment_label})
-        sequence_logs = [datapoint.value for datapoint in datapoints.values() if datapoint.data_type == "data_value" and "AS_sequence_log" in datapoint.value]
+        sequence_logs = [datapoint.value for datapoint in datapoints.values() if datapoint.data_type == "json" and "AS_sequence_log" in datapoint.value]
         sequence_log  = sequence_logs[0]
-        
         for log in sequence_logs:
             if len(log["AS_sequence_log"]) >= len(sequence_log["AS_sequence_log"]):
                 sequence_log = log
@@ -99,23 +131,24 @@ if __name__ == "__main__":
         num_tube_racks = 0
         containers = []
         rack_ids = []
+        
         for step in sequence_log["AS_sequence_log"]:
             if "load" in step["category"]:
-                setup_parameters["load_protocol"] = step["ID"]
-                setup_parameters["load_prompts_file"] = experiment_app.find_file_datapoint(datapoints, step["ID"], "prompts")
-                setup_parameters["load_chem_file"] = experiment_app.find_file_datapoint(datapoints, step["ID"], "chem")
+                setup_json["load_protocol"] = step["ID"]
+                setup_files["load_prompts_file"] = experiment_app.find_file_datapoint(datapoints, step["ID"], "prompts")
+                setup_files["load_chem_file"] = experiment_app.find_file_datapoint(datapoints, step["ID"], "chem")
             if "blank" in step["category"]:
-                setup_parameters["blank_protocol"] = step["ID"]
-                setup_parameters["blank_prompts_file"] = experiment_app.find_file_datapoint(datapoints, step["ID"], "prompts")
-                setup_parameters["blank_chem_file"] = experiment_app.find_file_datapoint(datapoints, step["ID"], "chem")
+                setup_json["blank_protocol"] = step["ID"]
+                setup_files["blank_prompts_file"] = experiment_app.find_file_datapoint(datapoints, step["ID"], "prompts")
+                setup_files["blank_chem_file"] = experiment_app.find_file_datapoint(datapoints, step["ID"], "chem")
             if "fill" in step["category"]:
-                setup_parameters["fill_protocol"] = step["ID"]
-                setup_parameters["fill_prompts_file"] = experiment_app.find_file_datapoint(datapoints, step["ID"], "prompts")
-                setup_parameters["fill_chem_file"] = experiment_app.find_file_datapoint(datapoints, step["ID"], "chem")
+                setup_json["fill_protocol"] = step["ID"]
+                setup_files["fill_prompts_file"] = experiment_app.find_file_datapoint(datapoints, step["ID"], "prompts")
+                setup_files["fill_chem_file"] = experiment_app.find_file_datapoint(datapoints, step["ID"], "chem")
             if "rack1" in step["category"]:
-                setup_parameters["sample_protocol"] = step["ID"]
-                setup_parameters["sample_prompts_file"] = experiment_app.find_file_datapoint(datapoints, step["ID"], "prompts")
-                setup_parameters["sample_chem_file"] = experiment_app.find_file_datapoint(datapoints, step["ID"], "chem")
+                setup_json["sample_protocol"] = step["ID"]
+                setup_files["sample_prompts_file"] = experiment_app.find_file_datapoint(datapoints, step["ID"], "prompts")
+                setup_files["sample_chem_file"] = experiment_app.find_file_datapoint(datapoints, step["ID"], "chem")
             if "rack" in step["category"]:
                 num_tube_racks += 1
                 containers.append(step["container"])
@@ -128,61 +161,72 @@ if __name__ == "__main__":
                 final_racks.append(rack)
         icp_workflow = None
         bk_workflow = None
-        # bk_workflow = experiment_app.workcell_client.query_workflow("01K84QBWGT7ZEE8XHEZQM71BPD")
-
         bk_step_counter = 0
-
-        sampled_racks.append(final_racks[0]) #mk append first rack sampled state
-       
         while len(measured_racks) < num_tube_racks:
-            bk_workflow = experiment_app.workcell_client.query_workflow(bk_workflow.workflow_id) if bk_workflow else None
-            icp_workflow = experiment_app.workcell_client.query_workflow(icp_workflow.workflow_id) if icp_workflow else None
-            
+            try: 
+                bk_workflow = experiment_app.workcell_client.query_workflow(bk_workflow.workflow_id) if bk_workflow else None
+                icp_workflow = experiment_app.workcell_client.query_workflow(icp_workflow.workflow_id) if icp_workflow else None
+            except Exception as e:
+                print("query_failed: " + str(e))
             if bk_workflow and bk_workflow.status.completed:
                 rack = final_racks[len(sampled_racks)]
-                experiment_app.workcell_client.submit_workflow(experiment_app.workflow_directory / "open_door.workflow.yaml")
-                experiment_app.workcell_client.submit_workflow(
-                experiment_app.workflow_directory / "transfer_from_bk.workflow.yaml", parameters={"target_location": input_locations[len(sampled_racks)]}
+                experiment_app.safe_workflow_run(experiment_app.workflow_directory / "open_door.workflow.yaml")
+                experiment_app.safe_workflow_run(
+                experiment_app.workflow_directory / "transfer_from_bk.workflow.yaml", workflow_json_args={"target_location": input_locations[len(sampled_racks)]}
                 )
-                experiment_app.workcell_client.submit_workflow(experiment_app.workflow_directory / "close_door.workflow.yaml")
-                barcode = experiment_app.data_client.get_datapoint_value(bk_workflow.get_datapoint_id_by_label("barcode"))
+                experiment_app.safe_workflow_run(experiment_app.workflow_directory / "close_door.workflow.yaml")
+                barcode = "000000" #experiment_app.data_client.get_datapoint_value(bk_workflow.get_datapoint_id(step_key="barcode", label="json_result"))
                 if len(sampled_racks) == 0:
                     for index, row in sequence_log_pd.iterrows():
                         if row["category"] in ["load1", "fill1", "blank1", "rack1"]:
                             sequence_log_pd.at[index, "barcode"] = str(barcode)
-                    for data_label in ["sample_log", "fill_log", "blank_log", "load_log"]:
-                        datapoint_id = bk_workflow.get_datapoint_id_by_label(data_label)
-                        datapoint = experiment_app.data_client.get_datapoint(datapoint_id)
-                        if data_label == "sample_log":
-                            filename = "sample_rack_" + str(len(sampled_racks) + 1) + ".log"
-                        else:
-                            filename = data_label +  ".log"
-                        experiment_app.data_client.save_datapoint_value(
-                        datapoint_id, 
-                        experiment_app.output_path / filename
-                    )
-                        try:
-                            
-                            experiment_app.data_client.save_datapoint_value(
-                            datapoint_id, 
-                            experiment_app.network_output_path /  filename
-                            )
-                
-                        except Exception as e:
-                            print(f"Unable to write protocol to network drive: {e}") 
+                    for step in bk_workflow.steps:
+                        if step.key is not None and step.key in ["sample", "fill", "blank", "load"]:
+                            datapoint_id = bk_workflow.get_datapoint_id(step_key=step.key)
+                            datapoint = experiment_app.data_client.get_datapoint(datapoint_id)
+                            if step.key == "sample":
+                                filename = "sample_rack_" + str(len(sampled_racks) + 1) + ".log"
+                            else:
+                                filename = step.key +  "_log.log"
+                            success = False
+                            while not success:
+                                try:
+                                    experiment_app.data_client.save_datapoint_value(
+                                    datapoint_id, 
+                                    experiment_app.output_path / filename
+                                    )
+                                    success = True
+                                except Exception as e:
+                                    time.sleep(5)
+                                
+                            try:
+                                
+                                experiment_app.data_client.save_datapoint_value(
+                                datapoint_id, 
+                                experiment_app.network_output_path /  filename
+                                )
+                    
+                            except Exception as e:
+                                print(f"Unable to write protocol to network drive: {e}") 
 
                 
                 else:
                     for index, row in sequence_log_pd.iterrows():
                         if row["category"] == "rack" + str(len(sampled_racks)+1):
                             sequence_log_pd.at[index, "barcode"] = str(barcode)
-                    datapoint_id = bk_workflow.get_datapoint_id_by_label("log_file")
+                    datapoint_id = bk_workflow.get_datapoint_id(step_key="sample")
                     datapoint = experiment_app.data_client.get_datapoint(datapoint_id)
                     filename = "sample_rack_" + str(len(sampled_racks) + 1) + ".log"
-                    experiment_app.data_client.save_datapoint_value(
-                        datapoint_id, 
-                        experiment_app.output_path / filename
-                    )
+                    success = False
+                    while not success:
+                        try:
+                            experiment_app.data_client.save_datapoint_value(
+                                datapoint_id, 
+                                experiment_app.output_path / filename
+                            )
+                            success = True
+                        except Exception as e:
+                            time.sleep(5)
                     try:
                         
                         experiment_app.data_client.save_datapoint_value(
@@ -210,29 +254,26 @@ if __name__ == "__main__":
 
                 bk_workflow = None
 
-
             if bk_workflow is None and len(sampled_racks) < num_tube_racks:
                 
-                experiment_app.workcell_client.submit_workflow(experiment_app.workflow_directory / "open_door.workflow.yaml")
-                experiment_app.workcell_client.submit_workflow(
-                experiment_app.workflow_directory / "transfer_to_bk.workflow.yaml", parameters={"source_location": input_locations[len(sampled_racks)]}
-                )
-                experiment_app.workcell_client.submit_workflow(experiment_app.workflow_directory / "close_door.workflow.yaml")
-            
-                
                 if len(sampled_racks) == 0:
-                    
-                    bk_workflow = experiment_app.workcell_client.submit_workflow(
-                        experiment_app.workflow_directory / "run_bk_setup.workflow.yaml", parameters=setup_parameters,
+                    print ("running") 
+                    bk_workflow = experiment_app.safe_workflow_run(
+                        experiment_app.workflow_directory / "run_bk_setup.workflow.yaml", workflow_json_args=setup_json, workflow_files=setup_files,
                         await_completion = False
                     )
                 else:
-                
+                    experiment_app.safe_workflow_run(experiment_app.workflow_directory / "open_door.workflow.yaml")
+                    experiment_app.safe_workflow_run(
+                    experiment_app.workflow_directory / "transfer_to_bk.workflow.yaml", workflow_json_args={"source_location": input_locations[len(sampled_racks)]}
+                    )
+                    experiment_app.safe_workflow_run(experiment_app.workflow_directory / "close_door.workflow.yaml")
+
                     library_id = rack_ids[len(sampled_racks)]
                     chem_file = experiment_app.find_file_datapoint(datapoints, library_id, "chem")
                     prompts_file = experiment_app.find_file_datapoint(datapoints, library_id, "prompts")
-                    bk_workflow = experiment_app.workcell_client.submit_workflow(
-                        experiment_app.workflow_directory / "run_bk_fp.workflow.yaml", parameters={"library_id": library_id, "chem_file": chem_file, "prompts_file": prompts_file, "dataset_name": f"tube_rack_{len(sampled_racks) + 1}_stamped" }, await_completion=False
+                    bk_workflow = experiment_app.safe_workflow_run(
+                        experiment_app.workflow_directory / "run_bk_fp.workflow.yaml", workflow_json_args={"library_id": library_id}, workflow_files= {"chem_file": chem_file, "prompts_file": prompts_file}, await_completion=False
                     )
                 
                 
@@ -253,30 +294,36 @@ if __name__ == "__main__":
                                             method="Mina_hts_v03",
                                         )
 
-                        experiment_app.workcell_client.submit_workflow(
-                            experiment_app.workflow_directory / "transfer_to_icp.workflow.yaml", parameters={"source_location": input_locations[len(measured_racks)]}
+                        experiment_app.safe_workflow_run(
+                            experiment_app.workflow_directory / "transfer_to_icp.workflow.yaml", workflow_json_args={"source_location": input_locations[len(measured_racks)]}
                         )
-                        pump_workflow = experiment_app.workcell_client.submit_workflow(
+                        pump_workflow = experiment_app.safe_workflow_run(
                             experiment_app.workflow_directory / "icp_pump.workflow.yaml", await_completion=False
                         )
-                        icp_workflow = experiment_app.workcell_client.submit_workflow(
-                        experiment_app.workflow_directory / "run_icp.workflow.yaml", parameters={"dataset_name": last_dataset, "sample_info_file": str(sample_info_file_path)}, await_completion=False)
+                        icp_workflow = experiment_app.safe_workflow_run(
+                        experiment_app.workflow_directory / "run_icp.workflow.yaml", workflow_json_args={"dataset_name": last_dataset}, workflow_files= { "sample_info_file": str(sample_info_file_path)}, await_completion=False)
 
                     
             if icp_workflow and icp_workflow.status.completed:
-                    pump_workflow = experiment_app.workcell_client.submit_workflow(
+                    pump_workflow = experiment_app.safe_workflow_run(
                             experiment_app.workflow_directory / "icp_pump.workflow.yaml", await_completion=False
                         )
-                    experiment_app.workcell_client.submit_workflow(
-                            experiment_app.workflow_directory / "transfer_from_icp.workflow.yaml", parameters={"target_location": input_locations[len(measured_racks)]}
+                    experiment_app.safe_workflow_run(
+                            experiment_app.workflow_directory / "transfer_from_icp.workflow.yaml", workflow_json_args={"target_location": input_locations[len(measured_racks)]}
                         )
                     measured_racks.append(sampled_racks[len(measured_racks)])
-                    experiment_app.data_client.save_datapoint_value(
-                            icp_workflow.get_datapoint_id_by_label("result_file"), experiment_app.output_path / ("run_"+code+".csv"))
+                    success = False
+                    while not success:
+                        try:
+                            experiment_app.data_client.save_datapoint_value(
+                                    icp_workflow.get_datapoint_id(step_key="icp_analysis"), experiment_app.output_path / ("run_"+code+".csv"))
+                            success = True
+                        except Exception as e:
+                            time.sleep(5)
                     try:
                         #convert_report(str(experiment_app.output_path / ("run_"+code+".csv")))
                         experiment_app.data_client.save_datapoint_value(
-                            icp_workflow.get_datapoint_id_by_label("result_file"), experiment_app.network_output_path / ("run_"+code+".csv"))
+                            icp_workflow.get_datapoint_id(step_key="icp_analysis"), experiment_app.network_output_path / ("run_"+code+".csv"))
                         #convert_report(str(experiment_app.network_output_path / ("run_"+code+".csv")))
                         #run_analysis(experiment_app.network_output_path, len(sampled_racks),  num_cells)
                     

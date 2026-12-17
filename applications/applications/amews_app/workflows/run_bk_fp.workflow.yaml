@@ -11,13 +11,13 @@ parameters:
     - key: chem_file
     - key: prompts_file
 steps:
-  - name: Read Barcode
-    node: camera_RAPID200
-    key: barcode
-    action: read_barcode
-    args:
-      autofocus: false
-      focus: 100
+  # - name: Read Barcode
+  #   node: camera_RAPID200
+  #   key: barcode
+  #   action: read_barcode
+  #   args:
+  #     autofocus: false
+  #     focus: 100
   - name: LS Sample
     node: bk_RAPID200
     key: sample

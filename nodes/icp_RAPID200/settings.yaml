@@ -1,5 +1,5 @@
 # Migrated from icp_aarl200.node.yaml
-# Migration date: 2026-12-16T16:06:28.862319+00:00
+# Migration date: 2026-12-16T16:28:42.654056+00:00
 node_name: icp_RAPID200
 node_description: ICP instrument for RAPID200
 node_module_name: pe_icp_module

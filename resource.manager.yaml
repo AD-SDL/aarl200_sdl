@@ -1,0 +1,6 @@
+name: Default ResourceManager
+description: null
+manager_id: 01MA0GK19CJ3ECRAZ1H77GP67A
+manager_type: resource_manager
+resource_manager_id: 01MA0GK19CJ3ECRAZ1H77GP67B
+default_templates: []

@@ -1,0 +1,23 @@
+# ╔════════════════════════════════════════════════════════════════════════╗
+# ║  DEPRECATED - This file format is deprecated                           ║
+# ║                                                                         ║
+# ║  This file has been migrated to the new configuration system.          ║
+# ║  Settings are now in settings.yaml files (or .env overrides).          ║
+# ║  Component ID is now in the local .madsci/registry.json.               ║
+# ║                                                                         ║
+# ║  Migration date: 2026-12-16 16:06:28                              ║
+# ║                                                                         ║
+# ║  To complete migration, run:                                            ║
+# ║    madsci migrate finalize                                              ║
+# ╚════════════════════════════════════════════════════════════════════════╝
+
+_deprecated: true
+_migrated_at: "2026-12-16T16:06:28.878838+00:00"
+
+node_name: default.node
+node_id: 01K9B2BDCEHRM2PD9V7R60BNA0
+node_description: null
+node_type: device
+module_name: amews_app
+module_version: 0.0.1
+capabilities: null

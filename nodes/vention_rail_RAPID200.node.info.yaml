@@ -9,7 +9,6 @@ capabilities:
   get_state: true
   get_status: true
   send_action: true
-  get_action_status: true
   get_action_result: true
   get_action_history: true
   action_files: true
@@ -34,10 +33,6 @@ actions:
     results: {}
     blocking: false
     asynchronous: true
-    accepts_var_args: false
-    accepts_var_kwargs: false
-    var_args_schema: null
-    var_kwargs_schema: null
   stop:
     name: stop
     description: Stop the Rail
@@ -47,10 +42,6 @@ actions:
     results: {}
     blocking: false
     asynchronous: true
-    accepts_var_args: false
-    accepts_var_kwargs: false
-    var_args_schema: null
-    var_kwargs_schema: null
   move:
     name: move
     description: Move the robot to a joint position
@@ -78,10 +69,6 @@ actions:
     results: {}
     blocking: false
     asynchronous: true
-    accepts_var_args: false
-    accepts_var_kwargs: false
-    var_args_schema: null
-    var_kwargs_schema: null
   move_relative:
     name: move_relative
     description: Move the robot to a relative position
@@ -109,24 +96,16 @@ actions:
     results: {}
     blocking: false
     asynchronous: true
-    accepts_var_args: false
-    accepts_var_kwargs: false
-    var_args_schema: null
-    var_kwargs_schema: null
 config:
   node_definition: nodes/vention_rail_RAPID200.node.yaml
   node_info_path: null
   update_node_files: true
   status_update_interval: 2.0
   state_update_interval: 2.0
-  node_url: http://controlroom1.cse.anl.gov:3022/
+  node_url: http://10.9.44.7:3022/
   uvicorn_kwargs: {}
-  rail_ip: 192.168.7.2
-  speed: 10.0
-  acceleration: 5.0
-  rail_span: 1000.0
 config_schema:
-  description: Node Config Class for the Vention Rail Node Module.
+  description: Default Configuration for a MADSci Node that communicates over REST.
   properties:
     node_definition:
       anyOf:
@@ -183,23 +162,5 @@ config_schema:
       description: Configuration for the Uvicorn server that runs the REST API.
       title: Uvicorn Configuration
       type: object
-    rail_ip:
-      anyOf:
-      - type: string
-      - type: 'null'
-      default: 192.168.7.2
-      title: Rail Ip
-    speed:
-      default: 10
-      title: Speed
-      type: number
-    acceleration:
-      default: 5
-      title: Acceleration
-      type: number
-    rail_span:
-      default: 1000
-      title: Rail Span
-      type: number
-  title: VentionRailNodeConfig
+  title: RestNodeConfig
   type: object

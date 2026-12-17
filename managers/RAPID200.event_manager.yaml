@@ -2,8 +2,8 @@ name: RAPID200 Event Manager
 description: An event manager for the RAPID200 autonomous laboratory
 manager_id: 01JSPSRD2588YHH60S0AZ42C4A
 manager_type: event_manager
-url: http://controlroom1.cse.anl.gov:8001
-host: controlroom1.cse.anl.gov
+url: http://10.9.44.7:8001
+host: 10.9.44.7
 port: 8001
 db_url: mongodb://localhost:27017
 event_client_config:

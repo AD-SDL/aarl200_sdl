@@ -1,5 +1,5 @@
 # Migrated from ur_RAPID200.node.yaml
-# Migration date: 2026-12-16T16:06:28.859582+00:00
+# Migration date: 2026-12-16T16:28:42.651065+00:00
 node_name: ur_RAPID200
 node_description: The main ur arm for the RAPID200 workcell
 node_module_name: ur_module
