@@ -76,6 +76,7 @@ class AMEWSApp(ExperimentApplication):
                 workflow = self.workcell_client.start_workflow(workflow_path, json_inputs=workflow_json_args, file_inputs=workflow_files, await_completion=await_completion) 
                 success = True
             except Exception as e:
+                print(e)
                 time.sleep(5)
         return workflow
             
@@ -98,7 +99,7 @@ if __name__ == "__main__":
         input_locations = ["supply_slot_1_linear", "supply_slot_2_linear", "supply_slot_3_linear", "supply_slot_4", "supply_slot_5"]
         setup_json = {}
         setup_files = {}
-        experiment_label = "Y:/BK RESULTS\\BK_AMEWS_24cell_20261215_103920" 
+        experiment_label = "Y:/BK RESULTS\\BK_AMEWS_24cell_20261217_180316" 
         experiment_folder = experiment_label.replace("Y:/BK RESULTS\\", "")
         experiment_app.network_output_path = experiment_app.network_output_path / experiment_folder
         experiment_app.output_path = experiment_app.output_path / experiment_folder
