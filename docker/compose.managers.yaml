@@ -4,7 +4,7 @@
 # file there, not from here.
 
 x-madsci-service: &madsci-service
-  image: ghcr.io/ad-sdl/madsci:latest
+  image: ghcr.io/ad-sdl/madsci:v0.8.1
   environment:
     - USER_ID=${USER_ID:-1000}
     - GROUP_ID=${GROUP_ID:-1000}
@@ -21,7 +21,7 @@ services:
   lab_manager:
     <<: *madsci-service
     container_name: lab_manager
-    image: ghcr.io/ad-sdl/madsci_dashboard:latest
+    image: ghcr.io/ad-sdl/madsci_dashboard:v0.8.1
     command: python -m madsci.squid.lab_server
     depends_on:
       - event_manager
